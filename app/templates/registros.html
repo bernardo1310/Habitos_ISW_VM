@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Registros</title>
+</head>
+<body>
+
+    <h1>Registros de Hábitos</h1>
+
+    <a href="/">Voltar</a>
+
+    <hr>
+
+    {% if registros %}
+        <table border="1">
+            <tr>
+                <th>ID</th>
+                <th>Hábito ID</th>
+                <th>Data</th>
+                <th>Status</th>
+            </tr>
+
+            {% for r in registros %}
+                <tr>
+                    <td>{{ r.id }}</td>
+                    <td>{{ r.habito_id }}</td>
+                    <td>{{ r.data }}</td>
+                    <td>
+                        {% if r.status %}
+                            Feito
+                        {% else %}
+                            Não feito
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>Nenhum registro encontrado.</p>
+    {% endif %}
+
+</body>
+</html>

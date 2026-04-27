@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Controle de Hábitos</title>
+</head>
+<body>
+
+    <h1>Controle de Hábitos</h1>
+
+    <h2>Cadastrar novo hábito</h2>
+    <form action="/adicionar-habito" method="POST">
+        <input type="text" name="nome" placeholder="Nome do hábito" required>
+        <button type="submit">Adicionar</button>
+    </form>
+
+    <hr>
+
+    <h2>Hábitos cadastrados</h2>
+
+    {% if habitos %}
+        <ul>
+            {% for habito in habitos %}
+                <li>
+                    {{ habito.nome }}
+
+                    <form action="/adicionar-registro" method="POST" style="display:inline;">
+                        <input type="hidden" name="habito_id" value="{{ habito.id }}">
+                        <button type="submit">Marcar como feito hoje</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Nenhum hábito cadastrado.</p>
+    {% endif %}
+
+    <hr>
+
+    <a href="/registros">Ver registros</a>
+
+</body>
+</html>
