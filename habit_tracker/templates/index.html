@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Controle de Hábitos</title>
+</head>
+<body>
+
+  <h1>Controle de Hábitos</h1>
+  <p>
+    Olá, <strong id="nome-usuario">{{ usuario_nome }}</strong>
+    {% if usuario_role == 'admin' %}<span> [ADMIN]</span>{% endif %}
+    &nbsp;|&nbsp;
+    <button onclick="sair()">Sair</button>
+  </p>
+
+  <hr>
+
+  <!-- ───── CADASTRO DE HÁBITO ───── -->
+  <h2>Cadastrar Hábito</h2>
+
+  <label>Nome:</label><br>
+  <input type="text" id="nome"><br><br>
+
+  <label>Descrição:</label><br>
+  <textarea id="descricao" rows="3" cols="40"></textarea><br><br>
+
+  <label>Categoria:</label><br>
+  <input type="text" id="categoria" placeholder="Ex: Saúde, Estudos, Esporte..." value="Geral"><br><br>
+
+  <button onclick="cadastrarHabito()">Cadastrar</button>
+  <p id="msg-habito"></p>
+
+  <hr>
+
+  <!-- ───── LISTA DE HÁBITOS ───── -->
+  <h2>Meus Hábitos</h2>
+  <ul id="lista-habitos"><li>Carregando...</li></ul>
+
+  <hr>
+
+  <!-- ───── REGISTRAR CONCLUSÃO ───── -->
+  <h2>Registrar Execução</h2>
+
+  <label>Hábito:</label><br>
+  <select id="sel-habito">
+    <option value="">-- selecione --</option>
+  </select><br><br>
+
+  <label>Status:</label><br>
+  <select id="sel-feito">
+    <option value="true">Concluído</option>
+    <option value="false">Não realizado</option>
+  </select><br><br>
+
+  <label>Data:</label><br>
+  <input type="date" id="data-registro"><br><br>
+
+  <label>Horário (opcional):</label><br>
+  <input type="time" id="horario-registro"><br><br>
+
+  <button onclick="registrarHabito()">Registrar</button>
+  <p id="msg-registro"></p>
+
+  <hr>
+
+  <!-- ───── HISTÓRICO COMPLETO ───── -->
+  <h2>Histórico de Registros</h2>
+
+  <label>Filtrar:</label>
+  <select id="filtro-historico" onchange="carregarRegistros()">
+    <option value="todos">Todos</option>
+    <option value="concluidos">Apenas Concluídos</option>
+  </select>
+  &nbsp;
+  <button onclick="carregarRegistros()">Atualizar</button><br><br>
+
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>Hábito</th>
+        <th>Categoria</th>
+        <th>Data</th>
+        <th>Horário</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="tabela-registros">
+      <tr><td colspan="5">Clique em "Atualizar".</td></tr>
+    </tbody>
+  </table>
+
+  {% if usuario_role == 'admin' %}
+  <hr>
+  <h2>Painel Admin — Todos os Usuários</h2>
+  <button onclick="carregarAdminHabitos()">Ver todos os hábitos</button>
+  <button onclick="carregarAdminRegistros()">Ver todos os registros</button>
+
+  <h3>Hábitos (todos os usuários)</h3>
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead><tr><th>ID</th><th>Hábito</th><th>Categoria</th><th>Usuario ID</th></tr></thead>
+    <tbody id="admin-habitos"></tbody>
+  </table>
+
+  <h3>Registros (todos os usuários)</h3>
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead><tr><th>Hábito</th><th>Categoria</th><th>Data</th><th>Horário</th><th>Status</th><th>Usuario ID</th></tr></thead>
+    <tbody id="admin-registros"></tbody>
+  </table>
+  {% endif %}
+
+  <script>
+    // Define data de hoje no campo de data
+    document.getElementById('data-registro').value = new Date().toISOString().split('T')[0];
+
+    async function sair() {
+      await fetch('/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    }
+
+    async function carregarHabitos() {
+      const res  = await fetch('/habitos');
+      const data = await res.json();
+
+      const lista = document.getElementById('lista-habitos');
+      const sel   = document.getElementById('sel-habito');
+
+      lista.innerHTML = '';
+      sel.innerHTML   = '<option value="">-- selecione --</option>';
+
+      if (!data.length) {
+        lista.innerHTML = '<li>Nenhum hábito cadastrado.</li>';
+        return;
+      }
+
+      data.forEach(h => {
+        const li = document.createElement('li');
+        li.innerHTML =
+          '<strong>' + h.nome + '</strong> [' + h.categoria + '] — ' + h.descricao +
+          ' <button onclick="deletarHabito(' + h.id + ')">Remover</button>';
+        lista.appendChild(li);
+
+        const opt = document.createElement('option');
+        opt.value       = h.id;
+        opt.textContent = h.nome + ' (' + h.categoria + ')';
+        sel.appendChild(opt);
+      });
+    }
+
+    async function cadastrarHabito() {
+      const nome      = document.getElementById('nome').value;
+      const descricao = document.getElementById('descricao').value;
+      const categoria = document.getElementById('categoria').value || 'Geral';
+      const msg       = document.getElementById('msg-habito');
+
+      if (!nome || !descricao) { msg.textContent = 'Preencha nome e descrição.'; return; }
+
+      const res  = await fetch('/habitos', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ nome, descricao, categoria })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        msg.textContent = 'Hábito cadastrado!';
+        document.getElementById('nome').value      = '';
+        document.getElementById('descricao').value = '';
+        await carregarHabitos();
+      } else {
+        msg.textContent = data.erro || (data.erros && data.erros.join(', ')) || 'Erro.';
+      }
+    }
+
+    async function deletarHabito(id) {
+      if (!confirm('Remover este hábito e seus registros?')) return;
+      await fetch('/habitos/' + id, { method: 'DELETE' });
+      await carregarHabitos();
+      await carregarRegistros();
+    }
+
+    async function registrarHabito() {
+      const habito_id = document.getElementById('sel-habito').value;
+      const feito     = document.getElementById('sel-feito').value === 'true';
+      const data      = document.getElementById('data-registro').value;
+      const horario   = document.getElementById('horario-registro').value || null;
+      const msg       = document.getElementById('msg-registro');
+
+      if (!habito_id) { msg.textContent = 'Selecione um hábito.'; return; }
+
+      const res  = await fetch('/registros', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ habito_id: Number(habito_id), feito, data, horario })
+      });
+      const resp = await res.json();
+
+      if (res.ok) {
+        msg.textContent = 'Registro salvo!';
+        await carregarRegistros();
+      } else {
+        msg.textContent = resp.erro || 'Erro ao registrar.';
+      }
+    }
+
+    async function carregarRegistros() {
+      const filtro = document.getElementById('filtro-historico').value;
+      const url    = filtro === 'concluidos' ? '/registros/historico' : '/registros';
+      const res    = await fetch(url);
+      const data   = await res.json();
+      const tbody  = document.getElementById('tabela-registros');
+
+      if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="5">Nenhum registro encontrado.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      data.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + r.habito_nome + '</td>' +
+          '<td>' + (r.categoria || '—') + '</td>' +
+          '<td>' + r.data + '</td>' +
+          '<td>' + (r.horario || '—') + '</td>' +
+          '<td>' + (r.feito ? '✅ Concluído' : '❌ Não realizado') + '</td>';
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function carregarAdminHabitos() {
+      const res   = await fetch('/habitos/admin/todos');
+      const data  = await res.json();
+      const tbody = document.getElementById('admin-habitos');
+      tbody.innerHTML = '';
+      data.forEach(h => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td>' + h.id + '</td><td>' + h.nome + '</td><td>' + h.categoria + '</td><td>' + h.usuario_id + '</td>';
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function carregarAdminRegistros() {
+      const res   = await fetch('/registros/admin/todos');
+      const data  = await res.json();
+      const tbody = document.getElementById('admin-registros');
+      tbody.innerHTML = '';
+      data.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + r.habito_nome + '</td><td>' + (r.categoria||'—') + '</td>' +
+          '<td>' + r.data + '</td><td>' + (r.horario||'—') + '</td>' +
+          '<td>' + (r.feito ? '✅' : '❌') + '</td><td>' + r.usuario_id + '</td>';
+        tbody.appendChild(tr);
+      });
+    }
+
+    carregarHabitos();
+    carregarRegistros();
+  </script>
+
+</body>
+</html>

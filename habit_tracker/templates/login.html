@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Login — Controle de Hábitos</title>
+</head>
+<body>
+  <h1>Controle de Hábitos</h1>
+  <h2>Login</h2>
+
+  <label>Usuário ou E-mail:</label><br>
+  <input type="text" id="login" placeholder="username ou email"><br><br>
+
+  <label>Senha:</label><br>
+  <input type="password" id="senha"><br><br>
+
+  <button onclick="fazerLogin()">Entrar</button>
+  &nbsp;
+  <a href="/cadastro">Criar conta</a>
+
+  <p id="msg" style="color:red"></p>
+
+  <script>
+    async function fazerLogin() {
+      const login = document.getElementById('login').value;
+      const senha = document.getElementById('senha').value;
+      const msg   = document.getElementById('msg');
+
+      const res  = await fetch('/auth/login', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ login, senha })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        window.location.href = '/app';
+      } else {
+        msg.textContent = data.erro || 'Erro ao fazer login.';
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter') fazerLogin();
+    });
+  </script>
+</body>
+</html>

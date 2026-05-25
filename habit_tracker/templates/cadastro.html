@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Cadastro — Controle de Hábitos</title>
+</head>
+<body>
+  <h1>Controle de Hábitos</h1>
+  <h2>Criar Conta</h2>
+
+  <label>Nome completo:</label><br>
+  <input type="text" id="nome"><br><br>
+
+  <label>E-mail:</label><br>
+  <input type="email" id="email"><br><br>
+
+  <label>Username:</label><br>
+  <input type="text" id="username"><br><br>
+
+  <label>Senha (mínimo 6 caracteres):</label><br>
+  <input type="password" id="senha"><br><br>
+
+  <button onclick="cadastrar()">Criar conta</button>
+  &nbsp;
+  <a href="/login">Já tenho conta</a>
+
+  <p id="msg" style="color:red"></p>
+
+  <script>
+    async function cadastrar() {
+      const nome     = document.getElementById('nome').value;
+      const email    = document.getElementById('email').value;
+      const username = document.getElementById('username').value;
+      const senha    = document.getElementById('senha').value;
+      const msg      = document.getElementById('msg');
+
+      const res  = await fetch('/auth/cadastro', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ nome, email, username, senha })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        msg.style.color = 'green';
+        msg.textContent = 'Conta criada! Redirecionando para login...';
+        setTimeout(() => window.location.href = '/login', 1500);
+      } else {
+        msg.style.color = 'red';
+        msg.textContent = data.erro || (data.erros && data.erros.join(' | ')) || 'Erro ao cadastrar.';
+      }
+    }
+  </script>
+</body>
+</html>
